@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Workout Tracker</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GYM">
+<meta name="theme-color" content="#0d0f12">
+<link rel="manifest" href="manifest.json">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0d0f12;color:#e2e4ec;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;min-height:100vh;font-size:15px}
+button,input,textarea,select{font-family:inherit;font-size:inherit}
+nav{display:flex;align-items:center;justify-content:space-between;padding:13px 18px;border-bottom:1px solid #1e2130;position:sticky;top:0;background:#0d0f12;z-index:99;flex-wrap:wrap;gap:8px}
+.logo{font-size:16px;font-weight:700;color:#e2e4ec}.logo em{color:#4ade80;font-style:normal}
+.tabs{display:flex;background:#161820;border-radius:10px;padding:3px;gap:2px;flex-wrap:wrap}
+.tab{padding:5px 11px;border-radius:7px;border:none;background:transparent;color:#555;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.tab.on{background:#222530;color:#e2e4ec}
+.pg{display:none;padding:18px;max-width:700px;margin:0 auto}
+.pg.on{display:block}
+h1{font-size:19px;font-weight:700;margin-bottom:3px}
+.sub{font-size:11px;color:#555;font-family:monospace;margin-bottom:16px}
+/* WEEK PLANNER */
+.week-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:14px}
+.day-btn{border:1.5px solid #1e2130;border-radius:10px;padding:8px 4px;background:#161820;color:#555;font-size:11px;font-weight:600;cursor:pointer;text-align:center;transition:all .15s;position:relative}
+.day-btn .dname{font-size:12px;font-weight:700;margin-bottom:2px}
+.day-btn .dtype{font-size:9px;font-family:monospace;margin-top:3px;min-height:12px}
+.day-btn.rest{border-color:#1e2130;background:#111318;color:#333}
+.day-btn.rest .dname{color:#333}
+.day-btn.workout{border-color:#a78bfa;background:#130f20;color:#e2e4ec}
+.day-btn.workout .dname{color:#a78bfa}
+.day-btn.run-day{border-color:#4ade80;background:#0a1a0d;color:#e2e4ec}
+.day-btn.run-day .dname{color:#4ade80}
+.day-btn.both-day{border-color:#60a5fa;background:#0a1120;color:#e2e4ec}
+.day-btn.both-day .dname{color:#60a5fa}
+.day-btn.today-marker::after{content:'';position:absolute;bottom:4px;left:50%;transform:translateX(-50%);width:4px;height:4px;border-radius:50%;background:#4ade80}
+.suggest-bar{background:#0d1e30;border:1px solid #1e3a5f;border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:12px;color:#7ab0e0;font-family:monospace;line-height:1.6}
+.suggest-bar strong{color:#60a5fa}
+.assign-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.assign-label{font-size:12px;color:#666;font-family:monospace;min-width:90px}
+.assign-sel{background:#161820;border:1px solid #2a2d3a;border-radius:7px;padding:5px 8px;color:#e2e4ec;font-size:12px;outline:none;cursor:pointer}
+.assign-sel:focus{border-color:#a78bfa}
+/* DAY CARDS */
+.today-workout{background:#161820;border:1.5px solid #222530;border-radius:14px;padding:16px;margin-bottom:12px}
+.tw-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.tw-title{font-size:16px;font-weight:700}
+.badge{display:inline-block;font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;font-family:monospace}
+.b-run{background:#0a2e14;color:#4ade80}.b-lift{background:#1a1030;color:#a78bfa}.b-both{background:#0d1e35;color:#60a5fa}.b-rest{background:#1a1c22;color:#555}
+.card-note{font-size:12px;color:#666;line-height:1.5;margin-bottom:14px}
+.sec-lbl{font-size:10px;font-family:monospace;color:#555;text-transform:uppercase;letter-spacing:.08em;margin-bottom:7px;font-weight:700}
+table{width:100%;border-collapse:collapse}
+th{font-size:10px;font-family:monospace;color:#444;text-transform:uppercase;padding-bottom:7px;text-align:left;letter-spacing:.06em}
+th:last-child{text-align:right}
+tr.ex td{padding:8px 0;border-top:1px solid #1e2130;font-size:13px;vertical-align:middle}
+tr.ex td:last-child{text-align:right}
+.sets{background:#1e2130;border-radius:5px;padding:3px 7px;font-size:11px;font-family:monospace;color:#777}
+.int-list{list-style:none}
+.int-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #1e2130}
+.pill{font-size:10px;font-weight:700;font-family:monospace;padding:3px 9px;border-radius:20px;min-width:70px;text-align:center}
+.p-w{background:#0a2e14;color:#4ade80}.p-p{background:#1a1030;color:#a78bfa}.p-r{background:#0d1e35;color:#60a5fa}.p-c{background:#1a1c20;color:#666}.p-s{background:#0d1e35;color:#60a5fa}
+.int-txt{font-size:13px;font-weight:500}.int-s{font-size:11px;color:#555;font-family:monospace}
+.tip{background:#0d1e30;border-left:3px solid #60a5fa;border-radius:0 8px 8px 0;padding:8px 12px;font-size:12px;color:#7ab0e0;font-family:monospace;margin-top:10px;line-height:1.5}
+.warn{background:#1e1008;border-left:3px solid #f59e0b;border-radius:0 8px 8px 0;padding:8px 12px;font-size:12px;color:#d4a255;font-family:monospace;margin-top:8px;line-height:1.5}
+/* LOG */
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:8px}
+.fgroup{display:flex;flex-direction:column;gap:3px}
+label.lbl{font-size:11px;color:#555;font-family:monospace}
+input.fi,textarea.fi{background:#1e2130;border:1px solid #2a2d3a;border-radius:7px;padding:8px 10px;color:#e2e4ec;width:100%;outline:none;font-size:13px}
+input.fi:focus,textarea.fi:focus{border-color:#a78bfa}
+textarea.fi{resize:vertical;min-height:56px}
+.btn-row{display:flex;gap:8px;margin-top:10px}
+.btn-done{flex:1;padding:11px;border-radius:10px;border:none;background:#4ade80;color:#000;font-size:14px;font-weight:700;cursor:pointer}
+.btn-undo{padding:11px 14px;border-radius:10px;border:1px solid #2a2d3a;background:transparent;color:#666;cursor:pointer}
+/* HISTORY */
+.empty{text-align:center;padding:2.5rem 1rem;color:#444;font-size:13px;line-height:1.9}
+.he{background:#161820;border:1px solid #222530;border-radius:11px;padding:13px;margin-bottom:9px}
+.he-top{display:flex;justify-content:space-between;align-items:flex-start}
+.he-name{font-size:13px;font-weight:700;margin-bottom:2px}
+.he-date{font-size:11px;color:#555;font-family:monospace}
+.he-fields{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.hf{background:#1e2130;border-radius:5px;padding:3px 9px;font-size:11px;font-family:monospace;color:#666}
+.hf span{color:#e2e4ec}
+.he-note{font-size:12px;color:#666;font-family:monospace;margin-top:7px;padding-top:7px;border-top:1px solid #1e2130;line-height:1.4}
+.del{background:none;border:none;color:#2a2d3a;cursor:pointer;font-size:13px;padding:0 0 0 6px}
+.del:hover{color:#f87171}
+/* PROGRESS */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:18px}
+.sc{background:#161820;border:1px solid #222530;border-radius:11px;padding:13px;text-align:center}
+.sc-n{font-size:24px;font-weight:800}.sc-l{font-size:10px;color:#555;font-family:monospace;margin-top:2px}
+.pm{background:#161820;border:1px solid #222530;border-radius:11px;padding:13px;margin-bottom:9px}
+.pm-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}
+.pm-name{font-size:13px;font-weight:700}.pm-val{font-size:11px;font-family:monospace;color:#666}
+.track{height:5px;background:#1e2130;border-radius:3px;overflow:hidden;margin-bottom:7px}
+.fill{height:100%;border-radius:3px}
+.pm-bot{display:flex;justify-content:space-between;align-items:center}
+.pct{font-size:10px;font-family:monospace;color:#555}
+.upd-row{display:flex;gap:5px}
+.upd-in{background:#1e2130;border:1px solid #2a2d3a;border-radius:6px;padding:5px 8px;color:#e2e4ec;width:85px;outline:none;font-size:12px;font-family:monospace}
+.upd-btn{padding:5px 11px;border-radius:6px;border:1px solid #a78bfa;background:transparent;color:#a78bfa;font-size:12px;font-weight:700;cursor:pointer}
+.sh{font-size:11px;font-weight:700;color:#444;text-transform:uppercase;letter-spacing:.08em;font-family:monospace;margin:18px 0 9px}
+.dots{display:flex;gap:5px;flex-wrap:wrap}
+.dot{width:28px;height:28px;border-radius:50%;border:1px solid #1e2130;display:flex;align-items:center;justify-content:center;font-size:10px;font-family:monospace;color:#555}
+.dot.on{background:#4ade80;border-color:#4ade80;color:#000;font-weight:700}
+/* PULLUP PROG */
+.pu-stage{background:#130f20;border:1px solid #2a1f50;border-radius:11px;padding:13px;margin-bottom:9px}
+.pu-stage-title{font-size:13px;font-weight:700;color:#a78bfa;margin-bottom:4px}
+.pu-stage-sub{font-size:11px;color:#666;font-family:monospace;line-height:1.5}
+.pu-current{border-color:#a78bfa;background:#1a1035}
+/* SAVE */
+.card{background:#161820;border:1px solid #222530;border-radius:13px;padding:16px;margin-bottom:13px}
+.card-title{font-size:15px;font-weight:700;margin-bottom:6px}
+.card-body{font-size:12px;color:#666;line-height:1.6;margin-bottom:10px}
+.load-area{width:100%;background:#1e2130;border:1px solid #2a2d3a;border-radius:7px;padding:8px 10px;color:#e2e4ec;font-size:12px;font-family:monospace;resize:vertical;min-height:56px;outline:none}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(16px);background:#4ade80;color:#000;font-size:13px;font-weight:700;padding:9px 18px;border-radius:18px;z-index:999;opacity:0;transition:all .22s;pointer-events:none}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.rest-card{text-align:center;padding:2rem 1rem;color:#444}
+.rest-card .rest-icon{font-size:36px;margin-bottom:8px}
+.rest-card h2{font-size:16px;font-weight:700;color:#555;margin-bottom:6px}
+.rest-card p{font-size:12px;color:#444;font-family:monospace;line-height:1.6}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">GYM<em>.</em></div>
+  <div class="tabs">
+    <button class="tab on" id="tab-today" onclick="goPage('today')">Today</button>
+    <button class="tab" id="tab-week" onclick="goPage('week')">Schedule</button>
+    <button class="tab" id="tab-pullups" onclick="goPage('pullups')">Pull-ups</button>
+    <button class="tab" id="tab-history" onclick="goPage('history')">History</button>
+    <button class="tab" id="tab-progress" onclick="goPage('progress')">Progress</button>
+    <button class="tab" id="tab-save" onclick="goPage('save')">Save</button>
+  </div>
+</nav>
+
+<div class="pg on" id="pg-today">
+  <h1 id="today-heading">Today</h1>
+  <div class="sub" id="today-sub"></div>
+  <div id="today-content"></div>
+</div>
+
+<div class="pg" id="pg-week">
+  <h1>Weekly schedule</h1>
+  <div class="sub">tap a day to assign your workout — rest days are auto-suggested</div>
+  <div class="suggest-bar" id="suggest-bar"></div>
+  <div class="week-grid" id="week-grid"></div>
+  <div style="margin-bottom:14px">
+    <div class="sec-lbl" style="margin-bottom:10px">Assign workouts to your 4 training days</div>
+    <div id="assign-rows"></div>
+  </div>
+  <button class="btn-done" onclick="saveSchedule()" style="width:100%">Save this schedule</button>
+</div>
+
+<div class="pg" id="pg-pullups">
+  <h1>Pull-up progression</h1>
+  <div class="sub">zero to pull-ups — your roadmap from dead hang to full reps</div>
+  <div id="pu-content"></div>
+</div>
+
+<div class="pg" id="pg-history">
+  <h1>History</h1>
+  <div class="sub">all logged sessions</div>
+  <div id="hist-list"></div>
+</div>
+
+<div class="pg" id="pg-progress">
+  <h1>Progress</h1>
+  <div class="sub">track your gains</div>
+  <div class="stats" id="stats"></div>
+  <div class="sh">Strength goals</div>
+  <div id="str-prog"></div>
+  <div class="sh">Cardio goals</div>
+  <div id="car-prog"></div>
+  <div class="sh">This week</div>
+  <div class="dots" id="dots"></div>
+</div>
+
+<div class="pg" id="pg-save">
+  <h1>Setup &amp; Save</h1>
+  <div class="sub">once live on GitHub, data auto-saves forever</div>
+
+  <div class="card">
+    <div class="card-title">&#9989; Once on GitHub Pages — auto-saves</div>
+    <div class="card-body">When you host this on GitHub Pages, your data saves automatically to your browser every time you log a workout. No copying, no pasting. Works offline too.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Step-by-step: Get it on your phone</div>
+    <div class="card-body">
+      <strong style="color:#4ade80">Step 1 — Make a free GitHub account</strong><br>
+      Go to <strong>github.com</strong> and sign up. It's free.<br><br>
+      <strong style="color:#4ade80">Step 2 — Create a new repository</strong><br>
+      Click the <strong>+</strong> icon top right &rarr; "New repository"<br>
+      Name it: <strong style="color:#e2e4ec">gym</strong><br>
+      Set it to <strong>Public</strong><br>
+      Check "Add a README file"<br>
+      Click <strong>Create repository</strong><br><br>
+      <strong style="color:#4ade80">Step 3 — Upload the 3 files</strong><br>
+      Click <strong>Add file &rarr; Upload files</strong><br>
+      Upload all 3 files: <strong style="color:#e2e4ec">index.html</strong>, <strong style="color:#e2e4ec">manifest.json</strong>, <strong style="color:#e2e4ec">sw.js</strong><br>
+      Click <strong>Commit changes</strong><br><br>
+      <strong style="color:#4ade80">Step 4 — Turn on GitHub Pages</strong><br>
+      Go to your repo &rarr; <strong>Settings &rarr; Pages</strong><br>
+      Under "Branch" select <strong>main</strong> &rarr; click Save<br>
+      Wait ~1 minute. Your app will be live at:<br>
+      <strong style="color:#4ade80">https://YOURUSERNAME.github.io/gym</strong><br><br>
+      <strong style="color:#4ade80">Step 5 — Add to your home screen</strong><br>
+      Open that URL in Safari (iPhone) or Chrome (Android)<br>
+      <strong>iPhone:</strong> tap the Share icon &rarr; "Add to Home Screen"<br>
+      <strong>Android:</strong> tap the 3-dot menu &rarr; "Add to Home Screen"<br>
+      It'll appear as an app icon on your home screen. Tap it and it opens full screen like a real app.
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Backup / transfer data</div>
+    <div class="card-body">If you ever switch phones or browsers, use this to move your data.</div>
+    <button class="btn-done" onclick="copyData()" style="width:100%;padding:11px;margin-bottom:10px">Copy my data</button>
+    <textarea class="load-area" id="load-input" placeholder="Paste saved data here to restore..."></textarea>
+    <div class="btn-row"><button class="btn-done" onclick="loadData()">Load data</button></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ─── WORKOUT DEFINITIONS ───────────────────────────────────────────────
+var WORKOUT_TYPES = {
+  upper: {
+    name: "Upper body — Push",
+    tag: "Lift", bc: "b-lift",
+    note: "Rest 60-90 sec between sets. Focus on full range of motion. 3:30-5pm is perfect — eat something light beforehand.",
+    tip: "You're at 95 lbs bench. Add 5 lbs every 1-2 weeks — don't ego-lift, nail the form first.",
+    exs: [
+      {n:"Barbell bench press", s:"3 x 6-8 reps", note:"Main push movement — log this weight every session"},
+      {n:"Incline dumbbell press", s:"3 x 10 reps", note:""},
+      {n:"Overhead press (barbell or DB)", s:"3 x 8 reps", note:""},
+      {n:"Lateral raises (DB)", s:"3 x 12-15 reps", note:"Light weight, controlled motion"},
+      {n:"Tricep pushdowns (cable or band)", s:"3 x 12 reps", note:""},
+      {n:"Face pulls (cable or band)", s:"3 x 15 reps", note:"Great for shoulder health — don't skip"}
+    ],
+    logf: ["Bench weight (lbs)","Bench reps hit","OHP weight (lbs)","Notes"]
+  },
+  intervals: {
+    name: "Treadmill intervals",
+    tag: "Run", bc: "b-run",
+    note: "Total ~30 min. You got gassed at 5.7 mph — that's your current ceiling. This protocol raises it systematically.",
+    tip: "Every 2 weeks, bump your push speed by 0.2 mph. Write it down. In 8 weeks you'll be at 7+ mph.",
+    ints: [
+      {pill:"p-w", label:"Warmup", detail:"5 min @ 3.0 mph", sub:"Easy walk, loosen legs"},
+      {pill:"p-p", label:"Push x5", detail:"2 min @ 6.0 mph", sub:"Hard but controlled — you should be able to speak"},
+      {pill:"p-r", label:"Recover x5", detail:"2 min @ 3.5 mph", sub:"Active recovery between each push"},
+      {pill:"p-p", label:"Final push", detail:"1 min @ 6.5 mph", sub:"Max effort — only the last round"},
+      {pill:"p-c", label:"Cooldown", detail:"5 min @ 3.0 mph", sub:"Don't stop dead — walk it down"}
+    ],
+    logf: ["Top speed hit (mph)","Total distance (mi)","Effort level (1-10)","Notes"]
+  },
+  lower: {
+    name: "Lower body + core",
+    tag: "Lift", bc: "b-lift",
+    note: "Legs are half your speed. A stronger squat directly translates to faster running. Don't neglect this.",
+    tip: "Squat depth matters more than weight right now. Go to parallel or below every rep.",
+    exs: [
+      {n:"Barbell squat", s:"3 x 6-8 reps", note:"Most important lift on this day — log it every time"},
+      {n:"Romanian deadlift (RDL)", s:"3 x 10 reps", note:"Hinge at hips, soft knee — feel the hamstring stretch"},
+      {n:"Leg press machine", s:"3 x 12 reps", note:"Most gyms have this — use it if squats are hard"},
+      {n:"Walking lunges (bodyweight or DB)", s:"3 x 10 each leg", note:""},
+      {n:"Plank", s:"3 x 30-45 sec", note:"Squeeze your glutes and abs the whole time"},
+      {n:"Dead bug or Russian twists", s:"3 x 15 reps", note:""}
+    ],
+    logf: ["Squat weight (lbs)","RDL weight (lbs)","Squat reps hit","Notes"]
+  },
+  pull: {
+    name: "Pull + easy run",
+    tag: "Both", bc: "b-both",
+    note: "Lift first, run after. Can't do pull-ups yet — that's fine, see the Pull-up tab for your progression. Today you're building the foundation.",
+    tip: "Negatives and band-assisted pull-ups are building the exact muscles you need. You'll get your first real pull-up faster than you think.",
+    exs: [
+      {n:"Dead hang hold (bar)", s:"3 x 10-20 sec", note:"Just hang. Builds grip and shoulder stability — first step to pull-ups"},
+      {n:"Negative pull-ups", s:"3 x 3-5 reps", note:"Jump or step up to top, lower yourself as slowly as possible (4-5 sec down)"},
+      {n:"Lat pulldown machine", s:"3 x 10-12 reps", note:"Same movement as pull-up — builds the exact muscles needed"},
+      {n:"Seated cable row", s:"3 x 12 reps", note:"Pull elbows back, squeeze shoulder blades"},
+      {n:"Dumbbell row (one arm)", s:"3 x 10 each", note:"Brace on a bench, full range of motion"},
+      {n:"Dumbbell bicep curls", s:"3 x 12 reps", note:""},
+      {n:"Hammer curls", s:"2 x 12 reps", note:""}
+    ],
+    ints: [
+      {pill:"p-w", label:"Warmup", detail:"3 min @ 3.0 mph", sub:""},
+      {pill:"p-s", label:"Steady", detail:"15 min @ 5.0-5.5 mph", sub:"Easy conversational pace — you just lifted"},
+      {pill:"p-c", label:"Cooldown", detail:"2 min @ 3.0 mph", sub:""}
+    ],
+    logf: ["Negative pull-ups (reps)","Lat pulldown weight","Row weight (lbs)","Notes"]
+  },
+  rest: {
+    name: "Rest day",
+    tag: "Rest", bc: "b-rest",
+    isRest: true
+  }
+};
+
+var PULLUP_STAGES = [
+  {
+    stage: 1, title: "Phase 1 — Build the grip & hang (Week 1-2)",
+    current: false,
+    items: [
+      "Dead hang: 3 sets of 10-20 sec. Just hang from the bar with straight arms.",
+      "Scapular pulls: hanging, pull your shoulder blades DOWN without bending your elbows. 3 x 8.",
+      "Lat pulldown: 3 x 12 at a moderate weight. This is your main strength builder right now.",
+      "Goal: hang for 30+ seconds before moving to Phase 2."
+    ]
+  },
+  {
+    stage: 2, title: "Phase 2 — Negatives (Week 3-5)",
+    current: false,
+    items: [
+      "Negative pull-ups: jump or step to the top position, lower yourself as SLOWLY as possible (aim for 5 seconds down). 3 x 3-5 reps.",
+      "Still doing lat pulldowns: 3 x 10, increase weight slightly from Phase 1.",
+      "Dead hangs: now hold for 20-30 sec each set.",
+      "Goal: 5 controlled negatives per set before Phase 3."
+    ]
+  },
+  {
+    stage: 3, title: "Phase 3 — Assisted pull-ups (Week 6-9)",
+    current: false,
+    items: [
+      "Band-assisted pull-ups: loop a resistance band over the bar, kneel or put one foot in it, do full pull-ups. 3 x 5-8.",
+      "Use a lighter band as you get stronger — the goal is to need less and less assistance.",
+      "Keep doing lat pulldowns as a superset — 3 x 8 after your assisted pull-ups.",
+      "Goal: 5 band-assisted pull-ups with the thinnest band."
+    ]
+  },
+  {
+    stage: 4, title: "Phase 4 — First real pull-up (Week 10-12)",
+    current: false,
+    items: [
+      "Attempt 1 unassisted pull-up at the START of your pull day, when you're freshest.",
+      "Even getting your chin an inch higher each week is progress — track it.",
+      "Still use bands for volume work after your attempts.",
+      "Most people hit their first pull-up between week 8 and 12 if they're consistent. You got this."
+    ]
+  }
+];
+
+var DAY_NAMES = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+var DAY_FULL = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+
+// ─── STATE ──────────────────────────────────────────────────────────────
+var STATE = {
+  log: [],
+  metrics: {},
+  schedule: {}, // { 0: "upper", 1: "rest", ... } keyed by day of week 0=Sun
+  pullupStage: 1
+};
+
+// ─── STORAGE — auto-saves to localStorage on every change ────────────────
+function autoSave(){
+  try{ localStorage.setItem('gymstate', JSON.stringify(STATE)); } catch(e){}
+}
+function autoLoad(){
+  try{
+    var raw = localStorage.getItem('gymstate');
+    if(!raw) return false;
+    var p = JSON.parse(raw);
+    if(p.log) STATE.log = p.log;
+    if(p.metrics) STATE.metrics = p.metrics;
+    if(p.schedule) STATE.schedule = p.schedule;
+    if(p.pullupStage) STATE.pullupStage = p.pullupStage;
+    return true;
+  } catch(e){ return false; }
+}
+function copyData() {
+  var out = JSON.stringify(STATE);
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(out).then(function(){ toast("Copied!"); }).catch(function(){ fallbackCopy(out); });
+  } else { fallbackCopy(out); }
+}
+function fallbackCopy(text){
+  document.getElementById('load-input').value = text;
+  document.getElementById('load-input').select();
+  try{ document.execCommand('copy'); toast("Copied!"); } catch(e){ toast("Select the text in the box and copy manually."); }
+}
+function loadData(){
+  var raw = document.getElementById('load-input').value.trim();
+  if(!raw){ toast("Paste your saved data first."); return; }
+  try{
+    var p = JSON.parse(raw);
+    if(p.log) STATE.log = p.log;
+    if(p.metrics) STATE.metrics = p.metrics;
+    if(p.schedule) STATE.schedule = p.schedule;
+    if(p.pullupStage) STATE.pullupStage = p.pullupStage;
+    document.getElementById('load-input').value = '';
+    autoSave(); renderToday(); toast("Data loaded!");
+  } catch(e){ toast("Invalid data — check what you pasted."); }
+}
+
+// ─── NAV ─────────────────────────────────────────────────────────────────
+function goPage(p){
+  ['today','week','pullups','history','progress','save'].forEach(function(x){
+    document.getElementById('pg-'+x).classList.remove('on');
+    document.getElementById('tab-'+x).classList.remove('on');
+  });
+  document.getElementById('pg-'+p).classList.add('on');
+  document.getElementById('tab-'+p).classList.add('on');
+  if(p==='history') renderHist();
+  if(p==='progress') renderProg();
+  if(p==='week') renderWeekPage();
+  if(p==='pullups') renderPullups();
+  if(p==='today') renderToday();
+}
+
+// ─── TODAY PAGE ──────────────────────────────────────────────────────────
+function renderToday(){
+  var now = new Date();
+  var dow = now.getDay();
+  document.getElementById('today-heading').textContent = DAY_FULL[dow];
+  document.getElementById('today-sub').textContent = now.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'});
+
+  var schedKey = String(dow);
+  var wtype = STATE.schedule[schedKey] || null;
+  var container = document.getElementById('today-content');
+
+  if(!wtype){
+    container.innerHTML = '<div class="warn" style="margin-bottom:12px">&#9888; No workout assigned for today yet. Go to the <strong>Schedule</strong> tab to set up your week.</div>';
+    return;
+  }
+
+  if(wtype === 'rest'){
+    container.innerHTML = '<div class="today-workout">'
+      +'<div class="rest-card">'
+      +'<div class="rest-icon">&#128564;</div>'
+      +'<h2>Rest day</h2>'
+      +'<p>Recovery is when your muscles actually grow.<br>Sleep well, eat enough, stay hydrated.<br>Come back stronger tomorrow.</p>'
+      +'</div></div>';
+    return;
+  }
+
+  var w = WORKOUT_TYPES[wtype];
+  var log = STATE.log;
+  var ts = now.toDateString();
+  var alreadyDone = log.some(function(e){ return new Date(e.date).toDateString()===ts && e.wtype===wtype; });
+
+  var h = '<div class="today-workout">';
+  h += '<div class="tw-header"><div class="tw-title">'+w.name+'</div><span class="badge '+w.bc+'">'+w.tag+'</span></div>';
+  h += '<div class="card-note">'+w.note+'</div>';
+
+  if(w.exs){
+    h += '<div class="sec-lbl">'+(w.ints?'Lifting':'Exercises')+'</div>';
+    h += '<table><thead><tr><th>Exercise</th><th>Target</th></tr></thead><tbody>';
+    w.exs.forEach(function(e){
+      h += '<tr class="ex"><td style="padding-right:8px"><div>'+e.n+'</div>'+(e.note?'<div style="font-size:11px;color:#555;font-family:monospace;margin-top:2px">'+e.note+'</div>':'')+'</td><td><span class="sets">'+e.s+'</span></td></tr>';
+    });
+    h += '</tbody></table>';
+  }
+
+  if(w.ints){
+    if(w.exs) h += '<div class="sec-lbl" style="margin-top:14px">Treadmill</div>';
+    h += '<ul class="int-list">';
+    w.ints.forEach(function(i){
+      h += '<li class="int-row"><span class="pill '+i.pill+'">'+i.label+'</span>'
+        +'<div><div class="int-txt">'+i.detail+'</div>'+(i.sub?'<div class="int-s">'+i.sub+'</div>':'')+'</div></li>';
+    });
+    h += '</ul>';
+  }
+
+  h += '<div class="tip">&#128161; '+w.tip+'</div>';
+
+  // Log form
+  h += '<div style="margin-top:16px"><div class="sec-lbl">Log this session</div>';
+  h += '<div class="fields">';
+  for(var i=0;i<w.logf.length-1;i++){
+    h += '<div class="fgroup"><label class="lbl">'+w.logf[i]+'</label><input class="fi" id="lf'+i+'" type="text" placeholder="---"></div>';
+  }
+  h += '</div>';
+  h += '<div class="fgroup"><label class="lbl">'+w.logf[w.logf.length-1]+'</label><textarea class="fi" id="lf'+(w.logf.length-1)+'"></textarea></div>';
+  h += '<div class="btn-row"><button class="btn-done" onclick="markDone(\''+wtype+'\')">'+(alreadyDone?'&#10003; Done again':'&#10003; Mark done')+'</button>';
+  if(alreadyDone) h += '<button class="btn-undo" onclick="undoToday(\''+wtype+'\')">Undo</button>';
+  h += '</div></div></div>';
+
+  container.innerHTML = h;
+}
+
+function markDone(wtype){
+  var w = WORKOUT_TYPES[wtype];
+  var entry = {wtype:wtype, dayName:w.name, tag:w.tag, bc:w.bc, date:new Date().toISOString(), fields:{}, notes:''};
+  for(var i=0;i<w.logf.length;i++){
+    var el = document.getElementById('lf'+i);
+    if(!el) continue;
+    if(i===w.logf.length-1){ entry.notes=el.value; }
+    else if(el.value){ entry.fields[w.logf[i]]=el.value; }
+  }
+  STATE.log.unshift(entry);
+  autoSave();
+  renderToday();
+  toast("Logged!");
+}
+
+function undoToday(wtype){
+  var ts = new Date().toDateString();
+  for(var i=0;i<STATE.log.length;i++){
+    if(STATE.log[i].wtype===wtype && new Date(STATE.log[i].date).toDateString()===ts){
+      STATE.log.splice(i,1); break;
+    }
+  }
+  autoSave(); renderToday();
+}
+
+// ─── WEEK PAGE ───────────────────────────────────────────────────────────
+var SUGGEST_PATTERNS = {
+  // key = sorted string of 4 chosen days, value = suggested assignment
+};
+
+function renderWeekPage(){
+  // Suggest which days to rest based on recovery science
+  var sb = document.getElementById('suggest-bar');
+  sb.innerHTML = '<strong>Smart suggestion:</strong> Best 4-day splits avoid training 3 days in a row and leave at least 1 full rest day between hard sessions. '
+    +'<br>&#10003; Mon/Tue/Thu/Sat — rest Wed + Fri + Sun<br>'
+    +'&#10003; Mon/Wed/Fri/Sat — rest Tue + Thu + Sun<br>'
+    +'&#10003; Tue/Thu/Sat/Sun — rest Mon + Wed + Fri<br>'
+    +'<br>Tap any day below to toggle workout vs rest.';
+
+  renderWeekGrid();
+  renderAssignRows();
+}
+
+var tempSchedule = null;
+
+function initTempSchedule(){
+  if(!tempSchedule){
+    tempSchedule = {};
+    // Copy from state
+    for(var k in STATE.schedule) tempSchedule[k]=STATE.schedule[k];
+    // Default: if nothing set, suggest Mon/Tue/Thu/Sat
+    var defaults = {1:'upper',2:'intervals',3:'rest',4:'lower',5:'rest',6:'pull',0:'rest'};
+    for(var d=0;d<7;d++){
+      if(tempSchedule[String(d)]===undefined) tempSchedule[String(d)]=defaults[d];
+    }
+  }
+}
+
+function renderWeekGrid(){
+  initTempSchedule();
+  var today = new Date().getDay();
+  var g = document.getElementById('week-grid');
+  g.innerHTML = '';
+  for(var d=0;d<7;d++){
+    var wtype = tempSchedule[String(d)] || 'rest';
+    var isRest = (wtype==='rest');
+    var cls = 'day-btn ';
+    if(isRest) cls+='rest';
+    else if(wtype==='intervals') cls+='run-day';
+    else if(wtype==='pull') cls+='both-day';
+    else cls+='workout';
+    if(d===today) cls+=' today-marker';
+    var typeName = isRest ? 'rest' : WORKOUT_TYPES[wtype].tag.toLowerCase();
+    var btn = document.createElement('div');
+    btn.className = cls;
+    btn.innerHTML = '<div class="dname">'+DAY_NAMES[d]+'</div><div class="dtype">'+typeName+'</div>';
+    btn.setAttribute('data-day', d);
+    btn.onclick = (function(day){ return function(){ toggleDayRest(day); }; })(d);
+    g.appendChild(btn);
+  }
+}
+
+function toggleDayRest(d){
+  initTempSchedule();
+  var cur = tempSchedule[String(d)];
+  if(cur==='rest'){
+    // Find first unassigned workout type
+    var used = [];
+    for(var k in tempSchedule) if(tempSchedule[k]!=='rest') used.push(tempSchedule[k]);
+    var all = ['upper','intervals','lower','pull'];
+    var next = null;
+    for(var i=0;i<all.length;i++){ if(used.indexOf(all[i])===-1){ next=all[i]; break; } }
+    if(!next) next='upper'; // if all assigned, cycle
+    tempSchedule[String(d)] = next;
+  } else {
+    tempSchedule[String(d)] = 'rest';
+  }
+  renderWeekGrid();
+  renderAssignRows();
+}
+
+function renderAssignRows(){
+  initTempSchedule();
+  var container = document.getElementById('assign-rows');
+  var h = '';
+  for(var d=0;d<7;d++){
+    var wtype = tempSchedule[String(d)];
+    if(wtype==='rest') continue;
+    h += '<div class="assign-row">'
+      +'<span class="assign-label">'+DAY_FULL[d]+'</span>'
+      +'<select class="assign-sel" data-day="'+d+'" onchange="changeAssign(this)">'
+      +'<option value="upper"'+(wtype==='upper'?' selected':'')+'>Upper body (Push)</option>'
+      +'<option value="intervals"'+(wtype==='intervals'?' selected':'')+'>Treadmill intervals</option>'
+      +'<option value="lower"'+(wtype==='lower'?' selected':'')+'>Lower body</option>'
+      +'<option value="pull"'+(wtype==='pull'?' selected':'')+'>Pull + easy run</option>'
+      +'</select></div>';
+  }
+  if(!h) h = '<div style="font-size:12px;color:#555;font-family:monospace">No training days selected yet. Tap days above to assign them.</div>';
+  container.innerHTML = h;
+}
+
+function changeAssign(sel){
+  var d = sel.getAttribute('data-day');
+  tempSchedule[String(d)] = sel.value;
+  renderWeekGrid();
+}
+
+function saveSchedule(){
+  initTempSchedule();
+  STATE.schedule = {};
+  for(var k in tempSchedule) STATE.schedule[k]=tempSchedule[k];
+  tempSchedule = null;
+  autoSave(); renderToday();
+  toast("Schedule saved!"); goPage('today');
+}
+
+// ─── PULL-UP PAGE ─────────────────────────────────────────────────────────
+function renderPullups(){
+  var stage = STATE.pullupStage || 1;
+  var h = '';
+  h += '<div class="warn">You said you can\'t do pull-ups yet — that\'s totally normal and fixable. This is your progression plan. Update your current phase as you advance.</div>';
+  h += '<div style="margin-top:14px;margin-bottom:10px">';
+  h += '<div class="sec-lbl">Your current phase</div>';
+  h += '<div class="assign-row" style="margin-bottom:0">'
+    +'<select class="assign-sel" onchange="setPullupStage(this.value)" style="flex:1">'
+    +'<option value="1"'+(stage===1?' selected':'')+'>Phase 1 — Dead hangs & lat pulldowns (Week 1-2)</option>'
+    +'<option value="2"'+(stage===2?' selected':'')+'>Phase 2 — Negatives (Week 3-5)</option>'
+    +'<option value="3"'+(stage===3?' selected':'')+'>Phase 3 — Band-assisted pull-ups (Week 6-9)</option>'
+    +'<option value="4"'+(stage===4?' selected':'')+'>Phase 4 — First unassisted pull-up (Week 10-12)</option>'
+    +'</select></div></div>';
+
+  PULLUP_STAGES.forEach(function(s){
+    var isCurrent = (s.stage===stage);
+    h += '<div class="pu-stage'+(isCurrent?' pu-current':'')+'">';
+    h += '<div class="pu-stage-title">'+(isCurrent?'&#9654; ':'')+s.title+'</div>';
+    h += '<div class="pu-stage-sub">';
+    s.items.forEach(function(item){ h += '&#8226; '+item+'<br>'; });
+    h += '</div></div>';
+  });
+
+  h += '<div class="tip" style="margin-top:10px">&#128161; Most people who have never done pull-ups hit their first one within 8-12 weeks of consistent negatives and lat pulldowns. Stay on it every pull day.</div>';
+  document.getElementById('pu-content').innerHTML = h;
+}
+
+function setPullupStage(v){
+  STATE.pullupStage = parseInt(v);
+  autoSave(); renderPullups(); toast("Phase updated!");
+}
+
+// ─── HISTORY ──────────────────────────────────────────────────────────────
+function renderHist(){
+  var el = document.getElementById('hist-list');
+  if(!STATE.log.length){ el.innerHTML='<div class="empty">No sessions logged yet.<br>Complete a workout and it will appear here.</div>'; return; }
+  var h='';
+  STATE.log.forEach(function(e,i){
+    var d = new Date(e.date);
+    var ds = d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+    var ts = d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+    var fh = '';
+    Object.keys(e.fields||{}).forEach(function(k){ fh+='<div class="hf">'+k+': <span>'+e.fields[k]+'</span></div>'; });
+    h+='<div class="he">'
+      +'<div class="he-top"><div>'
+      +'<div class="he-name">'+e.dayName+' <span class="badge '+e.bc+'" style="font-size:9px">'+e.tag+'</span></div>'
+      +'<div class="he-date">'+ds+' &middot; '+ts+'</div>'
+      +'</div><button class="del" onclick="delEntry('+i+')">&#10005;</button></div>'
+      +(fh?'<div class="he-fields">'+fh+'</div>':'')
+      +(e.notes?'<div class="he-note">'+e.notes+'</div>':'')
+      +'</div>';
+  });
+  el.innerHTML = h;
+}
+
+function delEntry(i){
+  if(!confirm('Delete this entry?')) return;
+  STATE.log.splice(i,1); autoSave(); renderHist();
+}
+
+// ─── PROGRESS ─────────────────────────────────────────────────────────────
+var METRICS = [
+  {id:"bench", name:"Bench press", start:95, goal:135, unit:"lbs", color:"#a78bfa"},
+  {id:"squat", name:"Squat", start:165, goal:225, unit:"lbs", color:"#a78bfa"},
+  {id:"run", name:"Top run speed", start:5.7, goal:7.5, unit:"mph", color:"#4ade80", step:0.1},
+  {id:"pullup", name:"Pull-up stage", start:0, goal:4, unit:"/ 4 phases", color:"#60a5fa"}
+];
+
+function renderProg(){
+  var total = STATE.log.length;
+  var ws = new Date(); ws.setDate(ws.getDate()-ws.getDay());
+  var wk = STATE.log.filter(function(e){ return new Date(e.date)>=ws; }).length;
+  var streak = calcStreak();
+
+  document.getElementById('stats').innerHTML =
+    '<div class="sc"><div class="sc-n" style="color:#a78bfa">'+total+'</div><div class="sc-l">total sessions</div></div>'
+    +'<div class="sc"><div class="sc-n" style="color:#4ade80">'+wk+'</div><div class="sc-l">this week</div></div>'
+    +'<div class="sc"><div class="sc-n" style="color:#60a5fa">'+streak+'</div><div class="sc-l">day streak</div></div>';
+
+  var sh='', ch='';
+  METRICS.forEach(function(m){
+    var rawCur = STATE.metrics[m.id];
+    var cur;
+    if(m.id==='pullup'){ cur = STATE.pullupStage || 1; }
+    else { cur = parseFloat(rawCur!==undefined ? rawCur : m.start); }
+    var pct = Math.min(100, Math.max(0, Math.round(((cur-m.start)/(m.goal-m.start))*100)));
+    var card = '<div class="pm">'
+      +'<div class="pm-top"><span class="pm-name">'+m.name+'</span><span class="pm-val">'+cur+' '+m.unit+' &rarr; goal: '+m.goal+' '+m.unit+'</span></div>'
+      +'<div class="track"><div class="fill" style="width:'+Math.max(4,pct)+'%;background:'+m.color+'"></div></div>'
+      +'<div class="pm-bot"><span class="pct">'+pct+'% to goal</span>';
+    if(m.id!=='pullup'){
+      card += '<div class="upd-row"><input class="upd-in" id="ui-'+m.id+'" type="number" placeholder="new value" step="'+(m.step||1)+'">'
+        +'<button class="upd-btn" onclick="updM(\''+m.id+'\')">Save</button></div>';
+    }
+    card += '</div></div>';
+    if(m.color==='#a78bfa') sh+=card; else ch+=card;
+  });
+  document.getElementById('str-prog').innerHTML = sh;
+  document.getElementById('car-prog').innerHTML = ch;
+
+  var days7=[]; for(var i=6;i>=0;i--){ var dd=new Date(); dd.setDate(dd.getDate()-i); days7.push(dd); }
+  var ls={}; STATE.log.forEach(function(e){ ls[new Date(e.date).toDateString()]=1; });
+  var dl=['S','M','T','W','T','F','S'];
+  document.getElementById('dots').innerHTML = days7.map(function(d){
+    return '<div class="dot'+(ls[d.toDateString()]?' on':'')+'">'+dl[d.getDay()]+'</div>';
+  }).join('');
+}
+
+function updM(id){
+  var el = document.getElementById('ui-'+id);
+  if(!el||!el.value) return;
+  STATE.metrics[id] = parseFloat(el.value);
+  autoSave(); renderProg(); toast("Updated!");
+}
+
+function calcStreak(){
+  if(!STATE.log.length) return 0;
+  var s={}; STATE.log.forEach(function(e){ s[new Date(e.date).toDateString()]=1; });
+  var streak=0; var today=new Date();
+  for(var i=0;i<60;i++){ var d=new Date(today); d.setDate(today.getDate()-i); if(s[d.toDateString()]) streak++; else if(i>0) break; }
+  return streak;
+}
+
+function toast(msg){
+  var t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(function(){ t.classList.remove('show'); },2800);
+}
+
+// ─── INIT ──────────────────────────────────────────────────────────────────
+var loaded = autoLoad();
+if(!loaded){
+  STATE.schedule = {"0":"rest","1":"upper","2":"intervals","3":"rest","4":"lower","5":"rest","6":"pull"};
+}
+renderToday();
+
+// Register service worker for offline + PWA
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(function(){});
+}
+</script>
+</body>
+</html>
